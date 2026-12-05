@@ -39,6 +39,9 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #legend i{display:inline-block;width:80px;height:10px;border-radius:3px;background:linear-gradient(90deg,#29695f,#8cb35c,#edd473,#cc7840,#f2eee6);vertical-align:-1px;margin:0 4px}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#9ec0de,#e8dcc8);color:#1b1f23;z-index:9;text-align:center}
 #load b{font-size:20px}
+#qp{display:none;width:min(560px,100%);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 12px;pointer-events:auto;max-height:48vh;overflow:auto}
+#qp .qt{font:inherit;font-size:16px;color:var(--ink);background:none;border:0;width:100%;text-align:start;display:flex;gap:8px;align-items:center;min-height:36px;cursor:pointer;padding:0}#qsum{font-size:13px;opacity:.85}.chev{margin-inline-start:auto}#qp.min #qbody{display:none}#qp.min .chev{transform:rotate(180deg)}#qdraw[hidden]{display:none}#qp table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}#qp td{padding:2px 0}#qp td:last-child{text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+.qz{align-items:center;gap:6px}.qz span{font-size:13px}#qz{width:96px;min-height:40px;font:inherit;font-size:16px;text-align:center;border-radius:9px;border:1px solid var(--line);background:#14181c;color:var(--ink)}
 #gp{display:none;width:min(560px,100%);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 12px;pointer-events:auto}
 #gp table{width:100%;border-collapse:collapse;font-size:13.5px}#gp td{padding:2px 0}#gp td:last-child{text-align:left;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}#gp i{opacity:.65;font-style:normal;font-size:12px}
 #gp .row{margin-top:8px}.gbig span{font-weight:800;font-size:17px}.note{margin:6px 0 0;font-size:12.5px}.ok{color:#34c759}.mid{color:#ffd60a}.bad{color:#ff6b5b}.wait{opacity:.7;padding:6px 0}
@@ -61,13 +64,18 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 <div id="toast" role="status"></div>
 <div id="attr">Imagery © Esri, Maxar, Earthstar Geographics</div>
 <div class="bar">
+  <div id="qp"><button class="qt" id="qt" aria-expanded="true"><b>כמויות עפר</b> <span id="qsum"></span> <span class="chev">▾</span></button><div id="qbody">
+    <div class="row" style="margin:6px 0"><div class="seg" id="qarea"><button data-v="plot" aria-pressed="true">מגרש 2045</button><button data-v="draw" aria-pressed="false">סמן שטח</button></div></div>
+    <div id="qdraw" hidden class="row"><span style="align-self:center;font-size:13px">הקש על הקרקע בפינות</span><button class="btn" id="qdone">סיים</button><button class="btn" id="qclr">נקה</button></div>
+    <div class="row qz"><span>רום מתוכנן</span><button class="btn" id="qdn">−0.1</button><input id="qz" inputmode="text" dir="ltr" autocomplete="off"><button class="btn" id="qup">+0.1</button><button class="btn" id="qbal">מאוזן</button><button class="btn" id="qcalc" style="background:var(--acc);color:#1b1f23">חשב</button></div>
+    <div id="qres"></div></div></div>
   <div id="gp"><div id="gv"></div><div class="row"><button class="btn" id="gfollow" aria-pressed="true">עקוב</button><button class="btn" id="gcal">כייל כאן</button><button class="btn" id="gsave" style="background:var(--acc);color:#1b1f23">שמור נקודה</button><button class="btn" id="glist">ייצא נקודות</button></div></div>
   <div class="row">
     <div class="seg" id="mode"><button data-v="real" aria-pressed="true">מציאותי</button><button data-v="elev" aria-pressed="false">גבהים</button><button data-v="survey" aria-pressed="false">מפת המודד</button><button data-v="aerial" aria-pressed="false">תצ״א</button></div>
     
   </div>
   <div class="row">
-    <button class="btn" id="gpsb" aria-pressed="false" style="font-weight:800">📍 אני כאן</button><button class="btn" id="up">▲ הרם</button><button class="btn" id="down">▼ הורד</button>
+    <button class="btn" id="gpsb" aria-pressed="false" style="font-weight:800">📍 אני כאן</button><button class="btn" id="qbtn" aria-pressed="false" style="font-weight:800">⛏ כמויות עפר</button><button class="btn" id="up">▲ הרם</button><button class="btn" id="down">▼ הורד</button>
     <button class="btn" id="ex" aria-pressed="false">הגבהה ×3</button><button class="btn" id="topv">מבט על</button><button class="btn" id="pts" aria-pressed="true">נקודות</button><button class="btn" id="reset">איפוס</button><button class="btn" id="gm">GovMap</button>
   </div>
 </div>
@@ -111,16 +119,17 @@ function build(meta,hi,imgReal,imgSurvey){
  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(pos,3));G.setAttribute('uv',new THREE.BufferAttribute(uv,2));G.setIndex(idx);G.computeVertexNormals();
  const tex=i=>{const t=new THREE.Texture(i);t.encoding=THREE.sRGBEncoding;t.anisotropy=R.capabilities.getMaxAnisotropy();t.needsUpdate=true;return t};
  const tReal=tex(imgReal),tSurv=tex(imgSurvey);
- const U={uMode:{value:0},uZmin:{value:meta.zmin},uZmax:{value:meta.zmax},uEx:{value:1}};
+ const U={uMode:{value:0},uZmin:{value:meta.zmin},uZmax:{value:meta.zmax},uEx:{value:1},uOv:{value:new THREE.DataTexture(new Uint8Array(4),1,1)},uOvOn:{value:0}};
  const mat=new THREE.MeshStandardMaterial({map:tReal,roughness:.95});mat.extensions={derivatives:true};
  mat.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vE;uniform float uEx;').replace('#include <begin_vertex>','#include <begin_vertex>\nvE=position.y+'+YB.toFixed(1)+';');
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-   varying float vE;uniform float uMode,uZmin,uZmax;
+   varying float vE;uniform float uMode,uZmin,uZmax,uOvOn;uniform sampler2D uOv;
    vec3 ramp(float t){vec3 a=vec3(.16,.42,.38),b=vec3(.55,.70,.36),c=vec3(.93,.83,.45),d=vec3(.80,.47,.25),e=vec3(.95,.93,.90);return t<.25?mix(a,b,t*4.):t<.5?mix(b,c,(t-.25)*4.):t<.75?mix(c,d,(t-.5)*4.):mix(d,e,(t-.75)*4.);}`)
   .replace('#include <map_fragment>',`#include <map_fragment>
    if(uMode>.5&&uMode<1.5){float t=clamp((vE-uZmin)/(uZmax-uZmin),0.,1.);vec3 c=ramp(t);float fw=max(fwidth(vE),1e-4);
-    float a1=abs(fract(vE/.25+.5)-.5)*.25,a5=abs(fract(vE+.5)-.5);c=mix(c,c*.35,max((1.-smoothstep(0.,fw*1.1,a1))*.5,1.-smoothstep(0.,fw*1.8,a5)));diffuseColor.rgb=c;}`)};
+    float a1=abs(fract(vE/.25+.5)-.5)*.25,a5=abs(fract(vE+.5)-.5);c=mix(c,c*.35,max((1.-smoothstep(0.,fw*1.1,a1))*.5,1.-smoothstep(0.,fw*1.8,a5)));diffuseColor.rgb=c;}
+   if(uOvOn>.5){vec4 o=texture2D(uOv,vUv);diffuseColor.rgb=mix(diffuseColor.rgb,sRGBToLinear(vec4(o.rgb,1.)).rgb,o.a);}`)};
  const terr=new THREE.Mesh(G,mat);terr.receiveShadow=terr.castShadow=true;world.add(terr);
  // block sides
  const base=meta.zmin-YB-4;{const sc=document.createElement('canvas');sc.width=32;sc.height=256;const q=sc.getContext('2d');const cols=['#b9a47c','#a58c64','#cdbb98','#9c8058','#c2ad86'];let y=0;
@@ -169,6 +178,7 @@ function build(meta,hi,imgReal,imgSurvey){
  R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6||performance.now()-down[2]>500)return;
   const v=new THREE.Vector2(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);const rc=new THREE.Raycaster();rc.setFromCamera(v,cam);
   const hit=rc.intersectObject(terr)[0];if(!hit){card.style.display='none';return}
+  if(drawing){drawPts.push([hit.point.x,hit.point.z]);drawMarks();return}
   const x=hit.point.x,z=hit.point.z,y=hAt(x,z);let best=null,bd=1e9;for(const s of meta.spots){const d=Math.hypot(s[0]-x,s[1]-z);if(d<bd){bd=d;best=s}}
   const E=meta.E0+w/2+x,Nn=meta.N1-h/2-z;
   cb.innerHTML=`<div class="big">${y.toFixed(2)}<small> מ׳ גובה</small></div><table>
@@ -238,6 +248,48 @@ function build(meta,hi,imgReal,imgSurvey){
  $('#glist').onclick=()=>{const rows=[['#','תאריך','E','N','גובה מודד','גובה GPS','הפרש ס"מ','דיוק מ׳']].concat(checks.map((c,i)=>[i+1,new Date(c.t).toLocaleString('he-IL'),c.E.toFixed(2),c.N.toFixed(2),c.g==null?'':c.g.toFixed(2),c.H==null?'':c.H.toFixed(2),c.dz==null?'':(c.dz*100).toFixed(0),c.acc.toFixed(1)]));
   if(!checks.length){toast('עוד אין נקודות שמורות');return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='מגרש2045-נקודות-ביקורת.csv';document.body.appendChild(a);a.click();a.remove();toast(checks.length+' נקודות יוצאו לקובץ')};
+ // ===== earthwork quantities =====
+ const qp=$('#qp'),qres=$('#qres'),qz=$('#qz');let qPoly=null,drawing=false,drawPts=[];const qG=new THREE.Group();world.add(qG);
+ const cellA=dx*dz;
+ function cellsIn(P){const out=[];let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity;for(const p of P){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}
+  const j0=Math.max(0,Math.floor((x0+w/2)/dx)),j1=Math.min(nx-1,Math.ceil((x1+w/2)/dx)),i0=Math.max(0,Math.floor((z0+h/2)/dz)),i1=Math.min(ny-1,Math.ceil((z1+h/2)/dz));
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const x=-w/2+j*dx,z=-h/2+i*dz;if(inPoly(x,z,P))out.push(i*nx+j)}return out}
+ function polyArea(P){let a=0;for(let i=0,j=P.length-1;i<P.length;j=i++)a+=(P[j][0]+P[i][0])*(P[j][1]-P[i][1]);return Math.abs(a/2)}
+ function balanced(P){const c=cellsIn(P);return c.length?c.reduce((s,k)=>s+Z[k],0)/c.length:null}
+ const ovC=document.createElement('canvas');ovC.width=nx;ovC.height=ny;const ovT=new THREE.CanvasTexture(ovC);ovT.encoding=THREE.sRGBEncoding;U.uOv.value=ovT;
+ function clearQ(){qG.clear();U.uOvOn.value=0;ask()}
+ function compute(){const P=qPoly;if(!P||P.length<3){qres.innerHTML='<p class="note bad">אין שטח מסומן</p>';return}
+  const T=parseFloat(String(qz.value).replace(',','.'));if(isNaN(T)){qres.innerHTML='<p class="note bad">הקלד רום מתוכנן</p>';return}
+  const cells=cellsIn(P);let cut=0,fill=0,mxc=0,mxf=0;
+  const g=ovC.getContext('2d'),id=g.createImageData(nx,ny),D=id.data;
+  for(const k of cells){const d=T-Z[k];if(d>0){fill+=d*cellA;mxf=Math.max(mxf,d)}else{cut+=-d*cellA;mxc=Math.max(mxc,-d)}
+   const t=Math.min(1,Math.abs(d)/2);D[k*4]=d>0?40:220;D[k*4+1]=d>0?110:70;D[k*4+2]=d>0?220:40;D[k*4+3]=Math.round(60+150*t)}
+  g.putImageData(id,0,0);ovT.needsUpdate=true;U.uOvOn.value=1;
+  const A=polyArea(P),net=fill-cut;$('#qsum').textContent=`חפירה ${Math.round(cut)} · מילוי ${Math.round(fill)} מ"ק`;
+  // pad plane
+  qG.clear();const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));const pg=new THREE.ShapeGeometry(sh);pg.rotateX(-Math.PI/2);
+  const pad=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({color:'#ffd166',transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));pad.position.y=T-YB;pad.renderOrder=4;qG.add(pad);
+  const ed=new THREE.Line(new THREE.BufferGeometry().setFromPoints(P.concat([P[0]]).map(p=>new THREE.Vector3(p[0],T-YB+.02,p[1]))),new THREE.LineBasicMaterial({color:'#ffd166'}));qG.add(ed);
+  const f=n=>Math.round(n).toLocaleString('he-IL');
+  qres.innerHTML=`<table>
+   <tr><td>שטח</td><td>${f(A)} מ"ר</td></tr>
+   <tr><td>חפירה</td><td class="bad">${f(cut)} מ"ק</td></tr>
+   <tr><td>מילוי</td><td style="color:#5aa9ff">${f(fill)} מ"ק</td></tr>
+   <tr><td>${net>=0?'חסר – להביא':'עודף – לפנות'}</td><td><b>${f(Math.abs(net))} מ"ק</b></td></tr>
+   <tr><td>${net>=0?'להביא (כולל תפיחה 20%)':'לפינוי (כולל תפיחה 20%)'}</td><td>${f(Math.abs(net)*1.2)} מ"ק</td></tr>
+   <tr><td>עומק חפירה / מילוי מרבי</td><td>${mxc.toFixed(2)} / ${mxf.toFixed(2)} מ׳</td></tr></table>
+   <p class="note">משטח שטוח ברום <bdi dir="ltr">${T.toFixed(2)}</bdi>, מול קרקע קיימת לפי המודד. אדום – חפירה, כחול – מילוי. הערכה בלבד, ללא מדרונות.</p>`;ask()}
+ $('#qt').onclick=()=>{qp.classList.toggle('min');$('#qt').setAttribute('aria-expanded',!qp.classList.contains('min'))};
+ $('#qbtn').onclick=()=>{const on=qp.style.display!=='block';qp.style.display=on?'block':'none';$('#qbtn').setAttribute('aria-pressed',on);
+  if(on){$('#gp').style.display='none';if(!qPoly){qPoly=meta.plot;const b=balanced(qPoly);qz.value=b.toFixed(2)}compute()}else{clearQ();drawing=false}};
+ seg('#qarea',v=>{if(v==='plot'){drawing=false;$('#qdraw').hidden=true;qPoly=meta.plot;compute()}else{drawing=true;drawPts=[];qPoly=null;clearQ();$('#qdraw').hidden=false;toast('הקש על הקרקע בפינות השטח, ואז "סיים"');qres.innerHTML='<p class="note">הקש על הקרקע בפינות השטח, ואז "סיים"</p>'}});
+ function drawMarks(){qG.clear();const v=drawPts.map(p=>new THREE.Vector3(p[0],hAt(p[0],p[1])-YB+.1,p[1]));v.forEach(p=>{const m=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),new THREE.MeshBasicMaterial({color:'#ffd166'}));m.position.copy(p);qG.add(m)});
+  if(v.length>1)qG.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(v),new THREE.LineBasicMaterial({color:'#ffd166'})));ask()}
+ $('#qdone').onclick=()=>{if(drawPts.length<3){toast('צריך לפחות 3 נקודות');return}drawing=false;qPoly=drawPts.slice();$('#qdraw').hidden=true;qz.value=balanced(qPoly).toFixed(2);compute()};
+ $('#qclr').onclick=()=>{drawPts=[];drawMarks()};
+ $('#qbal').onclick=()=>{if(!qPoly)return;qz.value=balanced(qPoly).toFixed(2);compute()};
+ $('#qup').onclick=()=>{qz.value=(parseFloat(qz.value)+.1).toFixed(2);compute()};$('#qdn').onclick=()=>{qz.value=(parseFloat(qz.value)-.1).toFixed(2);compute()};
+ qz.addEventListener('change',compute);$('#qcalc').onclick=compute;
  addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ask()});
  const ng=$('#ng'),fw=new THREE.Vector3();
  $('#load').style.display='none';setTimeout(()=>$('#hint').style.opacity=0,5000);
