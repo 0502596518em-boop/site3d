@@ -377,13 +377,18 @@ function newProject() {
 
 /* import */
 function importFile() { const f = $('#file'); f.value = ''; f.click(); }
-$('#file').onchange = async e => { const file = e.target.files[0]; if (!file) return; try { await handleFile(file); } catch (err) { toast('שגיאה: ' + err.message, 5000); console.error(err); } };
+$('#file').onchange = async e => { const file = e.target.files[0]; if (!file) return; try { await handleFile(file); } catch (err) { console.error(err); explain('לא הצלחתי לקרוא את הקובץ', `"${esc(file.name)}": ${esc(err.message)}`); } };
 function looksITM(pts) { if (!pts.length) return false; const s = pts.slice(0, 200); return s.every(p => p[0] > 100000 && p[0] < 300000 && p[1] > 350000 && p[1] < 1400000); }
 function ensureOrigin(pts) { const p = st.proj; if (p.origin) return; const xs = pts.map(q => q[0]).sort((a, b) => a - b), ys = pts.map(q => q[1]).sort((a, b) => a - b);
   p.origin = [Math.round(xs[xs.length >> 1] / 100) * 100, Math.round(ys[ys.length >> 1] / 100) * 100]; p.crs = looksITM(pts) ? 'ITM' : 'local'; }
 const roleSel = (id, def) => `<select id="${id}"><option value="existing"${def === 'existing' ? ' selected' : ''}>קרקע קיימת (מדידה)</option><option value="design"${def === 'design' ? ' selected' : ''}>מתוכנן (תכנון)</option><option value="none">לא להשתמש</option></select>`;
+const HELP = `<p>הקבצים שהאפליקציה קוראת: <b>DXF</b> (מהמודד או מאוטוקאד), <b>LandXML</b>, או קובץ נקודות <b>CSV/TXT</b> (E, N, גובה).</p><p>יש לך רק PDF / DWFx / DWG? שלח אותו ל-Claude והוא ימיר אותו ל-DXF.</p>`;
+function explain(title, msg) { sheet(`<h2>${title}</h2><p>${msg}</p>${HELP}`); }
 async function handleFile(file) {
-  const name = file.name.toLowerCase();
+  const name = file.name.toLowerCase(), ext = name.split('.').pop();
+  if (['dwl', 'dwl2', 'bak', 'sv$', 'lck', 'lock'].includes(ext) || file.size < 300) { explain('זה קובץ זמני, בלי נתונים', `"${esc(file.name)}" הוא קובץ נעילה/גיבוי זמני של אוטוקאד (${file.size} בייט). אין בו מדידה. בחר את קובץ ה-DXF.`); return; }
+  if (['pdf', 'dwfx', 'dwf', 'xps'].includes(ext)) { explain('זה קובץ הדפסה', `"${esc(file.name)}" הוא קובץ הדפסה (כמו תמונה של השרטוט). הגבהים כתובים בו כציור ולא כמספרים, ולכן האפליקציה לא יכולה לקרוא אותם.`); return; }
+  if (['png', 'jpg', 'jpeg', 'heic', 'webp', 'tif', 'tiff', 'doc', 'docx', 'xls', 'xlsx', 'zip', 'rar'].includes(ext)) { explain('סוג קובץ לא נתמך', `"${esc(file.name)}" אינו קובץ מדידה.`); return; }
   if (name.endsWith('.dwg')) { sheet(`<h2>קובץ DWG</h2><p>DWG הוא פורמט סגור של Autodesk, והדפדפן לא יכול לקרוא אותו.</p><ol><li>בקש מהמודד/מתכנן גם <b>DXF</b> או <b>LandXML</b> (מ-Civil 3D: Export → LandXML).</li><li>או המר בעצמך עם <b>ODA File Converter</b> (חינמי, Windows/Mac) → פלט DXF ASCII.</li><li>אחרי ההמרה – ייבא כאן את ה-DXF.</li></ol>`); return; }
   const text = await file.text();
   if (name.endsWith('.xml') || name.endsWith('.landxml') || /<LandXML/i.test(text.slice(0, 500))) return importLandXML(text, file.name);
