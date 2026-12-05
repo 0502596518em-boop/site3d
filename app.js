@@ -33,7 +33,9 @@ const st = { proj: null, surf: {}, active: 'design', mode: 'real', gps: null, si
 
 /* ---------------- three.js viewer ---------------- */
 const canvas = $('#c');
-const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let R; st.noGL = false;
+try { R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { st.noGL = true; console.warn('WebGL unavailable', e); R = { setPixelRatio() {}, setSize() {}, render() {}, capabilities: { getMaxAnisotropy: () => 1 }, shadowMap: {}, domElement: canvas }; }
 R.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.75 : 2)); R.outputEncoding = THREE.sRGBEncoding;
 R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05;
 const scene = new THREE.Scene(); const HZ = new THREE.Color('#e6dccb'); scene.fog = new THREE.Fog(HZ, 900, 3000);
@@ -304,7 +306,7 @@ async function loadBundled(r) {
   } catch (e) { toast('הטעינה נכשלה: ' + e.message, 5000); }
 }
 function go(view) { document.body.dataset.view = view; if (view === 'home') { stopGPS(); renderHome(); } resize(); }
-async function openProject(p) { go('proj'); $('#pname').textContent = p.name; await showProject(p); const h = $('#hint'); h.style.opacity = 1; clearTimeout(h.t); h.t = setTimeout(() => h.style.opacity = 0, 5000); }
+async function openProject(p) { if (st.noGL) toast('הדפדפן הזה לא מציג תלת־ממד (WebGL כבוי). נסה דפדפן Chrome מעודכן.', 7000); go('proj'); $('#pname').textContent = p.name; await showProject(p); const h = $('#hint'); h.style.opacity = 1; clearTimeout(h.t); h.t = setTimeout(() => h.style.opacity = 0, 5000); }
 async function save() { st.proj.updated = Date.now(); await DB.put(st.proj); }
 
 function newProject() {
