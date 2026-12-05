@@ -40,7 +40,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#9ec0de,#e8dcc8);color:#1b1f23;z-index:9;text-align:center}
 #load b{font-size:20px}
 #qp{display:none;width:min(560px,100%);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 12px;pointer-events:auto;max-height:48vh;overflow:auto}
-#qp .qt{font:inherit;font-size:16px;color:var(--ink);background:none;border:0;width:100%;text-align:start;display:flex;gap:8px;align-items:center;min-height:36px;cursor:pointer;padding:0}#qsum{font-size:13px;opacity:.85}.chev{margin-inline-start:auto}#qp.min #qbody{display:none}#qp.min .chev{transform:rotate(180deg)}#qdraw[hidden]{display:none}#qp table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}#qp td{padding:2px 0}#qp td:last-child{text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+#qp .qt{font:inherit;font-size:16px;color:var(--ink);background:none;border:0;width:100%;text-align:start;display:flex;gap:8px;align-items:center;min-height:36px;cursor:pointer;padding:0}#qsum{font-size:13px;opacity:.85}.chev{margin-inline-start:auto}#qp.min #qbody{display:none}#qp.min .chev{transform:rotate(180deg)}#qdraw[hidden]{display:none}.leg{display:grid;gap:4px;margin-top:8px;font-size:13px}.leg i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-inline-end:6px}#qp table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}#qp td{padding:2px 0}#qp td:last-child{text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
 .qz{align-items:center;gap:6px}.qz span{font-size:13px}#qz{width:96px;min-height:40px;font:inherit;font-size:16px;text-align:center;border-radius:9px;border:1px solid var(--line);background:#14181c;color:var(--ink)}
 #gp{display:none;width:min(560px,100%);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 12px;pointer-events:auto}
 #gp table{width:100%;border-collapse:collapse;font-size:13.5px}#gp td{padding:2px 0}#gp td:last-child{text-align:left;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}#gp i{opacity:.65;font-style:normal;font-size:12px}
@@ -262,15 +262,19 @@ function build(meta,hi,imgReal,imgSurvey){
   const T=parseFloat(String(qz.value).replace(',','.'));if(isNaN(T)){qres.innerHTML='<p class="note bad">הקלד רום מתוכנן</p>';return}
   const cells=cellsIn(P);let cut=0,fill=0,mxc=0,mxf=0;
   const g=ovC.getContext('2d'),id=g.createImageData(nx,ny),D=id.data;
-  for(const k of cells){const d=T-Z[k];if(d>0){fill+=d*cellA;mxf=Math.max(mxf,d)}else{cut+=-d*cellA;mxc=Math.max(mxc,-d)}
-   const t=Math.min(1,Math.abs(d)/2);D[k*4]=d>0?40:220;D[k*4+1]=d>0?110:70;D[k*4+2]=d>0?220:40;D[k*4+3]=Math.round(60+150*t)}
+  let cx=0,cz=0,cn=0,fx=0,fz=0,fn=0;
+  for(const k of cells){const d=T-Z[k],i=(k/nx)|0,x=-w/2+(k-i*nx)*dx,z=-h/2+i*dz;if(d>0){fill+=d*cellA;mxf=Math.max(mxf,d);fx+=x;fz+=z;fn++}else{cut+=-d*cellA;mxc=Math.max(mxc,-d);cx+=x;cz+=z;cn++}
+   const t=Math.min(1,Math.abs(d)/1.5);D[k*4]=d>0?25:225;D[k*4+1]=d>0?95:45;D[k*4+2]=d>0?235:25;D[k*4+3]=Math.round(110+130*t)}
   g.putImageData(id,0,0);ovT.needsUpdate=true;U.uOvOn.value=1;
-  const A=polyArea(P),net=fill-cut;$('#qsum').textContent=`חפירה ${Math.round(cut)} · מילוי ${Math.round(fill)} מ"ק`;
+  const A=polyArea(P),net=fill-cut;$('#qsum').innerHTML=`<span style="color:#ff7b6b">■ חפירה ${Math.round(cut)}</span> · <span style="color:#6fb4ff">■ מילוי ${Math.round(fill)}</span> מ"ק`;
   // pad plane
   qG.clear();const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));const pg=new THREE.ShapeGeometry(sh);pg.rotateX(-Math.PI/2);
   const pad=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({color:'#ffd166',transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false}));pad.position.y=T-YB;pad.renderOrder=4;qG.add(pad);
   const ed=new THREE.Line(new THREE.BufferGeometry().setFromPoints(P.concat([P[0]]).map(p=>new THREE.Vector3(p[0],T-YB+.02,p[1]))),new THREE.LineBasicMaterial({color:'#ffd166'}));qG.add(ed);
   const f=n=>Math.round(n).toLocaleString('he-IL');
+  const tag=(txt,col,x,z)=>{const l=mkLabel(txt,col,520);l.scale.multiplyScalar(1.45);l.userData.sy=l.scale.y;l.scale.y=l.userData.sy/EX;const y=hAt(x,z);l.position.set(x,Math.max(y,T)-YB+2.2,z);qG.add(l)};
+  if(cn>20)tag('⬇ חפירה '+f(cut)+' מ"ק','#ff7b6b',cx/cn,cz/cn);
+  if(fn>20)tag('⬆ מילוי '+f(fill)+' מ"ק','#6fb4ff',fx/fn,fz/fn);
   qres.innerHTML=`<table>
    <tr><td>שטח</td><td>${f(A)} מ"ר</td></tr>
    <tr><td>חפירה</td><td class="bad">${f(cut)} מ"ק</td></tr>
@@ -278,7 +282,8 @@ function build(meta,hi,imgReal,imgSurvey){
    <tr><td>${net>=0?'חסר – להביא':'עודף – לפנות'}</td><td><b>${f(Math.abs(net))} מ"ק</b></td></tr>
    <tr><td>${net>=0?'להביא (כולל תפיחה 20%)':'לפינוי (כולל תפיחה 20%)'}</td><td>${f(Math.abs(net)*1.2)} מ"ק</td></tr>
    <tr><td>עומק חפירה / מילוי מרבי</td><td>${mxc.toFixed(2)} / ${mxf.toFixed(2)} מ׳</td></tr></table>
-   <p class="note">משטח שטוח ברום <bdi dir="ltr">${T.toFixed(2)}</bdi>, מול קרקע קיימת לפי המודד. אדום – חפירה, כחול – מילוי. הערכה בלבד, ללא מדרונות.</p>`;ask()}
+   <div class="leg"><span><i style="background:#e12d19"></i><b>אדום = חפירה</b>: הקרקע היום <u>גבוהה</u> מהמשטח – מורידים אדמה</span><span><i style="background:#195feb"></i><b>כחול = מילוי</b>: הקרקע היום <u>נמוכה</u> מהמשטח – מוסיפים אדמה</span><span><i style="background:#ffd166"></i><b>צהוב</b> = המשטח המתוכנן ברום <bdi dir="ltr">${T.toFixed(2)}</bdi></span></div>
+   <p class="note">צבע חזק = עומק גדול יותר. מול קרקע קיימת לפי המודד; הערכה בלבד, ללא מדרונות.</p>`;ask()}
  $('#qt').onclick=()=>{qp.classList.toggle('min');$('#qt').setAttribute('aria-expanded',!qp.classList.contains('min'))};
  $('#qbtn').onclick=()=>{const on=qp.style.display!=='block';qp.style.display=on?'block':'none';$('#qbtn').setAttribute('aria-pressed',on);
   if(on){$('#gp').style.display='none';if(!qPoly){qPoly=meta.plot;const b=balanced(qPoly);qz.value=b.toFixed(2)}compute()}else{clearQ();drawing=false}};
