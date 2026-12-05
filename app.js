@@ -491,7 +491,7 @@ function updateUI() { const p = st.proj; const both = st.surf.design && st.surf.
   $('#surfseg').style.display = both ? '' : 'none';
   $('#surfseg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.active));
   $('#modeseg').querySelector('[data-v=cf]').style.display = both ? '' : 'none';
-  $('#aer').style.display = p.crs === 'ITM' ? '' : 'none'; $('#aer').setAttribute('aria-pressed', !!st.aer);
+  $('#aer').style.display = $('#gm').style.display = p.crs === 'ITM' ? '' : 'none'; $('#aer').setAttribute('aria-pressed', !!st.aer);
   $('#field').classList.toggle('on', !!st.fieldOn); }
 function seg(sel, fn) { $(sel).querySelectorAll('button').forEach(b => b.onclick = () => { $(sel).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); fn(b.dataset.v); }); }
 seg('#surfseg', v => setActive(v));
@@ -507,7 +507,10 @@ $('#fieldbtn').onclick = () => { st.fieldOn = !st.fieldOn; $('#fieldbtn').setAtt
 $('#gps').onclick = () => { if (st.watch != null) { stopGPS(); $('#gps').setAttribute('aria-pressed', 'false'); return; } st.sim = false; $('#sim').setAttribute('aria-pressed', 'false'); if (startGPS()) { $('#gps').setAttribute('aria-pressed', 'true'); st.fix = null; updateField(); } };
 $('#sim').onclick = () => { st.sim = !st.sim; $('#sim').setAttribute('aria-pressed', st.sim); if (st.sim) { stopGPS(); $('#gps').setAttribute('aria-pressed', 'false'); st.fix = null; toast('הקש על המודל כדי "לעמוד" בנקודה'); } updateField(); };
 $('#follow').onclick = () => { st.follow = !st.follow; $('#follow').setAttribute('aria-pressed', st.follow); updateField(); };
-$('#aer').onclick = aerial; $('#cal').onclick = calibrate; $('#avg').onclick = averaging; $('#savept').onclick = savePoint;
+$('#aer').onclick = aerial;
+$('#gm').onclick = () => { const p = st.proj; if (p.crs !== 'ITM' || !st.bb) { toast('צריך פרויקט בקואורדינטות רשת ישראל'); return; }
+  const E = Math.round((st.bb[0] + st.bb[2]) / 2 + p.origin[0]), N = Math.round((st.bb[1] + st.bb[3]) / 2 + p.origin[1]);
+  const a = document.createElement('a'); a.href = `https://www.govmap.gov.il/?c=${E},${N}&z=10&b=2`; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }; $('#cal').onclick = calibrate; $('#avg').onclick = averaging; $('#savept').onclick = savePoint;
 $('#topv').onclick = () => { const t = ctl.target.clone(); cam.position.set(t.x, t.y + st.r * 2.2, t.z + .01); ctl.update(); ask(); };
 $('#home').onclick = () => frame();
 function lift(s) { const d = Math.max(1, cam.position.distanceTo(ctl.target) * .06) * s; cam.position.y += d; ctl.target.y += d * .35; ctl.update(); ask(); }
