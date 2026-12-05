@@ -25,7 +25,7 @@ const DB = (() => {
     del: id => { mem.delete(id); return safe(() => tx('readwrite', s => s.delete(id)), () => {}); },
   };
 })();
-window.addEventListener('error', e => toast('תקלה: ' + (e.message || 'לא ידועה'), 6000));
+window.addEventListener('error', e => { if (!e.message || e.message === 'Script error.') { console.warn('cross-origin script error', e); return; } toast('תקלה: ' + e.message, 6000); });
 window.addEventListener('unhandledrejection', e => toast('תקלה: ' + ((e.reason && e.reason.message) || e.reason), 6000));
 
 /* ---------------- state ---------------- */
