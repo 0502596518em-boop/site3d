@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>מזרחי – מגרש 2045 – מודל תלת־ממדי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: surveyor's site model – calm, exact
+   IDEA: the plot cut out of the valley floor like a model on a table
+   PICTURE: full-screen 3D plot with the surveyor's points
+   COLOUR and TYPE: sky, pale valley soil, dark glass panels, Heebo
+   LAYOUT: full-bleed canvas, title top, controls bottom, info card on tap */
+:root{color-scheme:dark;--ink:#f4f1ea;--glass:rgba(22,26,30,.74);--line:rgba(255,255,255,.14);--acc:#ffd166}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfd9e2;font:15px/1.4 Heebo,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.top{position:fixed;top:0;inset-inline:0;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+.ttl{background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px;padding:8px 12px;pointer-events:auto}
+.ttl h1{margin:0;font-size:17px;font-weight:800;line-height:1.15}.ttl p{margin:2px 0 0;font-size:12.5px;opacity:.8}
+#north{margin-inline-start:auto;width:46px;height:46px;border-radius:50%;background:var(--glass);border:1px solid var(--line);display:grid;place-items:center;pointer-events:auto;cursor:pointer}
+#north svg{width:30px;height:30px}
+.bar{position:fixed;bottom:0;inset-inline:0;padding:8px 8px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:7px;align-items:center;pointer-events:none}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:auto}
+.seg{display:flex;background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button,.btn{font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:transparent;border:0;border-radius:9px;min-height:40px;padding:0 12px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:#1b1f23}
+.btn{background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;min-width:44px}
+.btn[aria-pressed=true]{background:var(--acc);color:#1b1f23;border-color:var(--acc)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#card{position:fixed;top:78px;inset-inline-end:12px;width:min(260px,calc(100% - 24px));background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:none}
+#card .big{font-size:28px;font-weight:800;direction:ltr;text-align:right;line-height:1.1}
+#card .big small{font-size:13px;font-weight:600;opacity:.7}
+#card table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:4px}
+#card td{padding:2px 0}#card td:last-child{text-align:left;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}
+#card .x{position:absolute;top:4px;left:6px;background:none;border:0;color:var(--ink);font-size:20px;width:36px;height:36px;cursor:pointer}
+#legend{position:fixed;top:78px;inset-inline-start:12px;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12.5px;display:none}
+#legend i{display:inline-block;width:80px;height:10px;border-radius:3px;background:linear-gradient(90deg,#29695f,#8cb35c,#edd473,#cc7840,#f2eee6);vertical-align:-1px;margin:0 4px}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#9ec0de,#e8dcc8);color:#1b1f23;z-index:9;text-align:center}
+#load b{font-size:20px}
+#gp{display:none;width:min(560px,100%);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 12px;pointer-events:auto}
+#gp table{width:100%;border-collapse:collapse;font-size:13.5px}#gp td{padding:2px 0}#gp td:last-child{text-align:left;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}#gp i{opacity:.65;font-style:normal;font-size:12px}
+#gp .row{margin-top:8px}.gbig span{font-weight:800;font-size:17px}.note{margin:6px 0 0;font-size:12.5px}.ok{color:#34c759}.mid{color:#ffd60a}.bad{color:#ff6b5b}.wait{opacity:.7;padding:6px 0}
+#toast{position:fixed;left:50%;top:76px;transform:translate(-50%,-10px);opacity:0;transition:.25s;z-index:30;background:#f4f1ea;color:#1b1f23;padding:10px 16px;border-radius:12px;font-weight:600;max-width:90vw;text-align:center;pointer-events:none}#toast.on{opacity:1;transform:translate(-50%,0)}
+#attr{position:fixed;left:8px;top:74px;font-size:10.5px;color:#fff;text-shadow:0 1px 2px #000;display:none;pointer-events:none}
+#hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--glass);padding:12px 16px;border-radius:12px;font-size:14px;text-align:center;pointer-events:none;transition:opacity .8s}
+@media(max-width:600px){.ttl h1{font-size:15px}.ttl p{font-size:11.5px}.seg button,.btn{font-size:13px;padding:0 9px}#card{top:auto;bottom:140px}}
+</style>
+</head>
+<body>
+<div id="load"><div><b>בונה את המגרש…</b><br><span id="ptxt">טוען נתונים</span></div></div>
+<canvas id="c"></canvas>
+<div class="top">
+  <div class="ttl"><h1>מזרחי · מגרש 2045 · מבואות יריחו</h1><p>מדידה 1:250 · 266 נקודות גובה · רשת ישראל · 📍 אני כאן – מיקום בשטח</p></div>
+  <div id="north" title="צפון"><svg viewBox="0 0 30 30"><g id="ng"><path d="M15 3l5 13h-10z" fill="#ff6b5b"/><path d="M15 27l-5-11h10z" fill="#f4f1ea"/></g></svg></div>
+</div>
+<div id="legend"></div>
+<div id="card"><button class="x" aria-label="סגור">×</button><div id="cardb"></div></div>
+<div id="hint">גרירה – סיבוב · שתי אצבעות – הזזה וזום<br><b>הקשה על הקרקע – הגובה בנקודה</b></div>
+<div id="toast" role="status"></div>
+<div id="attr">Imagery © Esri, Maxar, Earthstar Geographics</div>
+<div class="bar">
+  <div id="gp"><div id="gv"></div><div class="row"><button class="btn" id="gfollow" aria-pressed="true">עקוב</button><button class="btn" id="gcal">כייל כאן</button><button class="btn" id="gsave" style="background:var(--acc);color:#1b1f23">שמור נקודה</button><button class="btn" id="glist">ייצא נקודות</button></div></div>
+  <div class="row">
+    <div class="seg" id="mode"><button data-v="real" aria-pressed="true">מציאותי</button><button data-v="elev" aria-pressed="false">גבהים</button><button data-v="survey" aria-pressed="false">מפת המודד</button><button data-v="aerial" aria-pressed="false">תצ״א</button></div>
+    
+  </div>
+  <div class="row">
+    <button class="btn" id="gpsb" aria-pressed="false" style="font-weight:800">📍 אני כאן</button><button class="btn" id="up">▲ הרם</button><button class="btn" id="down">▼ הורד</button>
+    <button class="btn" id="ex" aria-pressed="false">הגבהה ×3</button><button class="btn" id="topv">מבט על</button><button class="btn" id="pts" aria-pressed="true">נקודות</button><button class="btn" id="reset">איפוס</button><button class="btn" id="gm">GovMap</button>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/proj4@2.9.2/dist/proj4.js"></script>
+<script>proj4.defs("ITM","+proj=tmerc +lat_0=31.7343936111111 +lon_0=35.2045169444444 +k=1.0000067 +x_0=219529.584 +y_0=626907.39 +ellps=GRS80 +towgs84=-24.0024,-17.1032,-17.8444,-0.33077,-1.85269,1.66969,5.4248 +units=m +no_defs")</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const isMobile=Math.min(innerWidth,innerHeight)<700||/Mobi|Android/i.test(navigator.userAgent);
+const getImg=u=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error(u));i.src=u});
+(async()=>{try{
+ const meta=await (await fetch('meta.json')).json();
+ const [hi,tr,ts]=await Promise.all([getImg('h.png'),getImg('tex.jpg'),getImg('survey.jpg')]);
+ build(meta,hi,tr,ts);
+}catch(e){$('#ptxt').textContent='שגיאה בטעינה: '+e.message}})();
+
+function build(meta,hi,imgReal,imgSurvey){
+ const {nx,ny,w,h,zb}=meta,N=nx*ny,YB=-110;
+ const cv=document.createElement('canvas');cv.width=nx;cv.height=ny;const g=cv.getContext('2d');g.drawImage(hi,0,0);const px=g.getImageData(0,0,nx,ny).data;
+ const Z=new Float32Array(N);for(let k=0;k<N;k++)Z[k]=(px[k*4]*256+px[k*4+1])/500+zb;
+ const dx=w/(nx-1),dz=h/(ny-1);let EX=1;
+ const hAt=(x,z)=>{let j=(x+w/2)/dx,i=(z+h/2)/dz;if(j<0||i<0||j>nx-1||i>ny-1)return null;const j0=Math.min(nx-2,j|0),i0=Math.min(ny-2,i|0),fj=j-j0,fi=i-i0,k=i0*nx+j0;
+  return (Z[k]*(1-fj)+Z[k+1]*fj)*(1-fi)+(Z[k+nx]*(1-fj)+Z[k+nx+1]*fj)*fi};
+ const R=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.75:2));R.setSize(innerWidth,innerHeight,false);
+ R.outputEncoding=THREE.sRGBEncoding;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+ const S=new THREE.Scene();const HZ=new THREE.Color('#e6dccb');S.fog=new THREE.Fog(HZ,250,700);
+ const cam=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,3000);
+ S.add(new THREE.Mesh(new THREE.SphereGeometry(1500,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{top:{value:new THREE.Color('#5d8fc6')},hor:{value:HZ}},
+  vertexShader:'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 top,hor;varying vec3 p;void main(){gl_FragColor=vec4(mix(hor,top,pow(clamp(p.y,0.,1.),.55)),1.);}'})));
+ S.add(new THREE.HemisphereLight(0xcfe2ff,0x8a7458,.6));
+ const sun=new THREE.DirectionalLight(0xfff1dc,2);sun.position.set(-60,90,70);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+ Object.assign(sun.shadow.camera,{left:-70,right:70,top:70,bottom:-70,near:1,far:300});sun.shadow.bias=-.0005;sun.shadow.normalBias=.05;S.add(sun);
+ const world=new THREE.Group();S.add(world);
+ // terrain
+ const pos=new Float32Array(N*3),uv=new Float32Array(N*2);
+ for(let i=0;i<ny;i++)for(let j=0;j<nx;j++){const k=i*nx+j;pos[k*3]=-w/2+j*dx;pos[k*3+1]=Z[k]-YB;pos[k*3+2]=-h/2+i*dz;uv[k*2]=j/(nx-1);uv[k*2+1]=1-i/(ny-1)}
+ const idx=[];for(let i=0;i<ny-1;i++)for(let j=0;j<nx-1;j++){const a=i*nx+j,b=a+1,c=a+nx,d=c+1;idx.push(a,c,d,a,d,b)}
+ const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(pos,3));G.setAttribute('uv',new THREE.BufferAttribute(uv,2));G.setIndex(idx);G.computeVertexNormals();
+ const tex=i=>{const t=new THREE.Texture(i);t.encoding=THREE.sRGBEncoding;t.anisotropy=R.capabilities.getMaxAnisotropy();t.needsUpdate=true;return t};
+ const tReal=tex(imgReal),tSurv=tex(imgSurvey);
+ const U={uMode:{value:0},uZmin:{value:meta.zmin},uZmax:{value:meta.zmax},uEx:{value:1}};
+ const mat=new THREE.MeshStandardMaterial({map:tReal,roughness:.95});mat.extensions={derivatives:true};
+ mat.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vE;uniform float uEx;').replace('#include <begin_vertex>','#include <begin_vertex>\nvE=position.y+'+YB.toFixed(1)+';');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+   varying float vE;uniform float uMode,uZmin,uZmax;
+   vec3 ramp(float t){vec3 a=vec3(.16,.42,.38),b=vec3(.55,.70,.36),c=vec3(.93,.83,.45),d=vec3(.80,.47,.25),e=vec3(.95,.93,.90);return t<.25?mix(a,b,t*4.):t<.5?mix(b,c,(t-.25)*4.):t<.75?mix(c,d,(t-.5)*4.):mix(d,e,(t-.75)*4.);}`)
+  .replace('#include <map_fragment>',`#include <map_fragment>
+   if(uMode>.5&&uMode<1.5){float t=clamp((vE-uZmin)/(uZmax-uZmin),0.,1.);vec3 c=ramp(t);float fw=max(fwidth(vE),1e-4);
+    float a1=abs(fract(vE/.25+.5)-.5)*.25,a5=abs(fract(vE+.5)-.5);c=mix(c,c*.35,max((1.-smoothstep(0.,fw*1.1,a1))*.5,1.-smoothstep(0.,fw*1.8,a5)));diffuseColor.rgb=c;}`)};
+ const terr=new THREE.Mesh(G,mat);terr.receiveShadow=terr.castShadow=true;world.add(terr);
+ // block sides
+ const base=meta.zmin-YB-4;{const sc=document.createElement('canvas');sc.width=32;sc.height=256;const q=sc.getContext('2d');const cols=['#b9a47c','#a58c64','#cdbb98','#9c8058','#c2ad86'];let y=0;
+  while(y<256){const hh=6+Math.random()*24;q.fillStyle=cols[(Math.random()*cols.length)|0];q.fillRect(0,y,32,hh);y+=hh}
+  const st=new THREE.CanvasTexture(sc);st.encoding=THREE.sRGBEncoding;st.wrapS=st.wrapT=THREE.RepeatWrapping;const sm=new THREE.MeshStandardMaterial({map:st,roughness:1,side:THREE.DoubleSide});
+  const edges=[[...Array(nx).keys()],[...Array(ny).keys()].map(i=>i*nx+nx-1),[...Array(nx).keys()].map(j=>(ny-1)*nx+nx-1-j),[...Array(ny).keys()].map(i=>(ny-1-i)*nx)];
+  for(const e of edges){const p=[],u=[],ix=[];let L=0;e.forEach((k,n)=>{if(n>0){const a=e[n-1];L+=Math.hypot(pos[k*3]-pos[a*3],pos[k*3+2]-pos[a*3+2])}
+    p.push(pos[k*3],pos[k*3+1],pos[k*3+2],pos[k*3],base,pos[k*3+2]);u.push(L/8,(pos[k*3+1]-base)/8,L/8,0);if(n>0){const b=n*2;ix.push(b-2,b-1,b,b,b-1,b+1)}});
+   const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g2.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g2.setIndex(ix);g2.computeVertexNormals();world.add(new THREE.Mesh(g2,sm))}
+  const gr=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.MeshStandardMaterial({color:'#d9cfbf',roughness:1}));gr.rotation.x=-Math.PI/2;gr.position.y=base-.02;gr.receiveShadow=true;world.add(gr)}
+ // lines draped
+ const drape=(pts,lift)=>pts.map(p=>{const y=hAt(p[0],p[1]);return y==null?null:new THREE.Vector3(p[0],y-YB+lift,p[1])}).filter(Boolean);
+ const lineGroup=new THREE.Group();world.add(lineGroup);
+ const colOf={PLOT_BOUNDARIES:'#4da3ff',CONTOURS:'#c06a5a',LINEWORK:'#2b2b2b'};
+ for(const [lay,pts] of meta.lines){const v=drape(pts,.04);if(v.length<2)continue;const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(v),new THREE.LineBasicMaterial({color:colOf[lay]||'#888',transparent:true,opacity:lay==='CONTOURS'?.7:.95}));l.userData.lay=lay;lineGroup.add(l)}
+ // plot 2045: tube boundary + corner posts
+ const P=meta.plot.concat([meta.plot[0]]);const pv=[];for(let k=0;k<P.length-1;k++){for(let t=0;t<=20;t++){const x=P[k][0]+(P[k+1][0]-P[k][0])*t/20,z=P[k][1]+(P[k+1][1]-P[k][1])*t/20;const y=hAt(x,z);pv.push(new THREE.Vector3(x,(y??meta.zmin)-YB+.08,z))}}
+ const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pv,false,'catmullrom',0),400,.09,6),new THREE.MeshStandardMaterial({color:'#2fe36a',emissive:'#0d5a26'}));world.add(tube);
+ const labels=[];const mkLabel=(txt,col,w2=256)=>{const c=document.createElement('canvas');c.width=w2;c.height=96;const q=c.getContext('2d');q.fillStyle='rgba(20,24,28,.85)';q.beginPath();q.roundRect?q.roundRect(4,4,w2-8,88,22):q.rect(4,4,w2-8,88);q.fill();
+  q.fillStyle=col;q.font='800 46px Heebo,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(txt,w2/2,50);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,sizeAttenuation:false,transparent:true}));s.scale.set(.05*w2/96*.55,.05*.55,1);s.renderOrder=5;s.userData.sy=s.scale.y;labels.push(s);return s};
+ meta.plot.forEach((c,n)=>{const y=hAt(c[0],c[1])-YB;const post=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.2,8),new THREE.MeshStandardMaterial({color:'#2fe36a'}));post.position.set(c[0],y+.6,c[1]);post.castShadow=true;world.add(post);
+  const s=mkLabel(String(n+1),'#2fe36a',96);s.position.set(c[0],y+1.6,c[1]);world.add(s)});
+ const cc=meta.plot.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]);const big=mkLabel('2045','#ffd166',256);big.scale.multiplyScalar(1.6);big.userData.sy=big.scale.y;big.position.set(cc[0],hAt(cc[0],cc[1])-YB+4,cc[1]);world.add(big);
+ // survey points
+ const spG=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.06,.5,6),new THREE.MeshStandardMaterial({color:'#ffffff',emissive:'#444'}),meta.spots.length);
+ const m4=new THREE.Matrix4();meta.spots.forEach((s,k)=>{m4.makeTranslation(s[0],s[2]-YB+.25,s[1]);spG.setMatrixAt(k,m4)});world.add(spG);
+ // controls
+ const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.screenSpacePanning=false;ctl.maxPolarAngle=Math.PI*.495;ctl.minDistance=3;ctl.maxDistance=400;
+ const midY=(meta.zmin+meta.zmax)/2-YB;
+ const home=()=>{cam.position.set(cc[0]-55,midY*EX+48,cc[1]+70);ctl.target.set(cc[0],midY*EX,cc[1]);ctl.update()};home();
+ let dirty=true;const ask=()=>dirty=true;ctl.addEventListener('change',ask);
+ function seg(sel,fn){document.querySelectorAll(sel+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll(sel+' button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v)})}
+ $('#ex').onclick=e=>{const v=EX===1?3:1;e.currentTarget.setAttribute('aria-pressed',v===3);EX=v;world.scale.y=EX;labels.forEach(l=>l.scale.y=l.userData.sy/EX);ctl.target.y=midY*EX;ctl.update();ask()};
+ $('#pts').onclick=e=>{spG.visible=!spG.visible;e.currentTarget.setAttribute('aria-pressed',spG.visible);ask()};
+ $('#reset').onclick=()=>{home();ask()};
+ $('#topv').onclick=()=>{ctl.target.set(cc[0],midY*EX,cc[1]);cam.position.set(cc[0],midY*EX+110,cc[1]+.01);ctl.update();ask()};
+ $('#north').onclick=()=>{const d=new THREE.Vector3().subVectors(cam.position,ctl.target);const r=Math.hypot(d.x,d.z);cam.position.set(ctl.target.x,cam.position.y,ctl.target.z+r);ctl.update();ask()};
+ function lift(s){const d=Math.max(.5,cam.position.distanceTo(ctl.target)*.06)*s;cam.position.y+=d;ctl.target.y+=d*.35;ctl.update();ask()}
+ function hold(el,f){let t;const go=()=>{f();t=setTimeout(go,90)};el.addEventListener('pointerdown',e=>{e.preventDefault();f();t=setTimeout(go,350)});['pointerup','pointerleave','pointercancel'].forEach(v=>el.addEventListener(v,()=>clearTimeout(t)))}
+ hold($('#up'),()=>lift(1));hold($('#down'),()=>lift(-1));
+ // tap
+ const card=$('#card'),cb=$('#cardb');$('#card .x').onclick=()=>card.style.display='none';
+ const inPoly=(x,z,Pp)=>{let c=false;for(let i=0,j=Pp.length-1;i<Pp.length;j=i++){const a=Pp[i],b=Pp[j];if((a[1]>z)!=(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+ let down=null;R.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY,performance.now()]);
+ R.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6||performance.now()-down[2]>500)return;
+  const v=new THREE.Vector2(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);const rc=new THREE.Raycaster();rc.setFromCamera(v,cam);
+  const hit=rc.intersectObject(terr)[0];if(!hit){card.style.display='none';return}
+  const x=hit.point.x,z=hit.point.z,y=hAt(x,z);let best=null,bd=1e9;for(const s of meta.spots){const d=Math.hypot(s[0]-x,s[1]-z);if(d<bd){bd=d;best=s}}
+  const E=meta.E0+w/2+x,Nn=meta.N1-h/2-z;
+  cb.innerHTML=`<div class="big">${y.toFixed(2)}<small> מ׳ גובה</small></div><table>
+   <tr><td>מיקום</td><td>${inPoly(x,z,meta.plot)?'בתוך מגרש 2045':'מחוץ למגרש'}</td></tr>
+   <tr><td>נקודת מודד קרובה</td><td>${best[2].toFixed(2)} (${bd.toFixed(1)} מ׳)</td></tr>
+   <tr><td>E / N</td><td>${E.toFixed(1)} / ${Nn.toFixed(1)}</td></tr></table>`;card.style.display='block'});
+ // ===== aerial photo (Esri World Imagery) =====
+ let tAer=null;
+ const toLL=(E,N)=>proj4('ITM','WGS84',[E,N]);
+ async function loadAerial(){
+  const E0=meta.E0,E1=meta.E0+w,N0=meta.N1-h,N1=meta.N1;
+  const merc=(lon,lat,z)=>{const n=256*2**z,r=lat*Math.PI/180;return[(lon+180)/360*n,(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n]};
+  const cs=[[E0,N0],[E1,N0],[E1,N1],[E0,N1]].map(c=>toLL(c[0],c[1]));let z=20,t;
+  for(;z>14;z--){const P=cs.map(c=>merc(c[0],c[1],z));t=[Math.floor(Math.min(...P.map(q=>q[0]))/256),Math.floor(Math.min(...P.map(q=>q[1]))/256),Math.floor(Math.max(...P.map(q=>q[0]))/256),Math.floor(Math.max(...P.map(q=>q[1]))/256)];if((t[2]-t[0]+1)*(t[3]-t[1]+1)<=25)break}
+  const tc=document.createElement('canvas');tc.width=(t[2]-t[0]+1)*256;tc.height=(t[3]-t[1]+1)*256;const g=tc.getContext('2d');let ok=0;
+  await Promise.all([...Array((t[2]-t[0]+1)*(t[3]-t[1]+1)).keys()].map(k=>new Promise(res=>{const tx=t[0]+k%(t[2]-t[0]+1),ty=t[1]+Math.floor(k/(t[2]-t[0]+1));const im=new Image();im.crossOrigin='anonymous';
+   im.onload=()=>{g.drawImage(im,(tx-t[0])*256,(ty-t[1])*256);ok++;res()};im.onerror=()=>res();setTimeout(res,15000);im.src=`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`})));
+  if(!ok)return null;
+  const W=1600,H=Math.round(W*h/w),out=document.createElement('canvas');out.width=W;out.height=H;const oc=out.getContext('2d');
+  const pix=(E,N)=>{const[lo,la]=toLL(E,N);const[px,py]=merc(lo,la,z);return[px-t[0]*256,py-t[1]*256]};
+  const a0=pix(E0,N1),a1=pix(E1,N1),a2=pix(E0,N0);const m=[(a1[0]-a0[0])/W,(a1[1]-a0[1])/W,(a2[0]-a0[0])/H,(a2[1]-a0[1])/H,a0[0],a0[1]];
+  const det=m[0]*m[3]-m[2]*m[1],iv=[m[3]/det,-m[1]/det,-m[2]/det,m[0]/det];
+  oc.setTransform(iv[0],iv[1],iv[2],iv[3],-(iv[0]*m[4]+iv[2]*m[5]),-(iv[1]*m[4]+iv[3]*m[5]));oc.drawImage(tc,0,0);oc.setTransform(1,0,0,1,0,0);
+  const tt=new THREE.CanvasTexture(out);tt.encoding=THREE.sRGBEncoding;tt.anisotropy=R.capabilities.getMaxAnisotropy();return tt}
+ const toast=(m,ms=3000)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),ms)};
+ seg('#mode',async v=>{U.uMode.value=v==='elev'?1:0;$('#attr').style.display=v==='aerial'?'block':'none';
+  if(v==='aerial'){if(!tAer){toast('טוען תצלום אוויר…');tAer=await loadAerial()}if(!tAer){toast('תצלום האוויר לא נטען – בדוק אינטרנט',5000);mat.map=tReal}else mat.map=tAer}
+  else mat.map=v==='survey'?tSurv:tReal;mat.needsUpdate=true;
+  $('#legend').style.display=v==='elev'?'block':'none';$('#legend').innerHTML=`<bdi dir="ltr">${meta.zmin.toFixed(2)}</bdi><i></i><bdi dir="ltr">${meta.zmax.toFixed(2)}</bdi> · קו כל 25 ס"מ`;ask()});
+ $('#gm').onclick=()=>{const a=document.createElement('a');a.href=`https://www.govmap.gov.il/?c=${Math.round(meta.E0+w/2)},${Math.round(meta.N1-h/2)}&z=10&b=2`;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};
+ // ===== GPS field mode =====
+ const LS=k=>{try{return JSON.parse(localStorage.getItem('m2045_'+k))}catch(e){return null}},SS=(k,v)=>{try{localStorage.setItem('m2045_'+k,JSON.stringify(v))}catch(e){}};
+ let calib=LS('calib')||0,geoidN=LS('geoid')??19.5,checks=LS('checks')||[],fix=null,watch=null,follow=true;
+ const pin=new THREE.Group();{const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.02,2.4,8),new THREE.MeshStandardMaterial({color:'#ff3b30'}));p.position.y=1.2;pin.add(p);
+  const hd=new THREE.Mesh(new THREE.SphereGeometry(.35,16,12),new THREE.MeshStandardMaterial({color:'#ff3b30',emissive:'#701010'}));hd.position.y=2.5;pin.add(hd);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.92,1,64),new THREE.MeshBasicMaterial({color:'#ff3b30',transparent:true,opacity:.9,side:THREE.DoubleSide,depthTest:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.1;ring.renderOrder=6;ring.name='ring';pin.add(ring);
+  const disk=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshBasicMaterial({color:'#ff3b30',transparent:true,opacity:.15,depthTest:false,depthWrite:false}));disk.rotation.x=-Math.PI/2;disk.position.y=.08;disk.renderOrder=5;disk.name='disk';pin.add(disk)}
+ pin.visible=false;world.add(pin);
+ const flagG=new THREE.Group();world.add(flagG);
+ function drawFlags(){flagG.clear();for(const c of checks){const y=hAt(c.x,c.z);if(y==null)continue;const d=c.dz==null?null:Math.abs(c.dz);
+  const f=new THREE.Mesh(new THREE.BoxGeometry(.6,.4,.03),new THREE.MeshStandardMaterial({color:d==null?'#ccc':d<.05?'#34c759':d<.2?'#ffd60a':'#ff3b30'}));f.position.set(c.x+.3,y-YB+1.6,c.z);
+  const s=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.8,6),new THREE.MeshStandardMaterial({color:'#f2f2f2'}));s.position.set(c.x,y-YB+.9,c.z);flagG.add(f,s)}ask()}
+ drawFlags();
+ const gp=$('#gp'),gv=$('#gv');
+ function show(){if(!fix){gv.innerHTML='<div class="wait">מחפש לוויינים… (אשר הרשאת מיקום)</div>';pin.visible=false;ask();return}
+  const g=hAt(fix.x,fix.z),inside=inPoly(fix.x,fix.z,meta.plot),H=fix.alt==null?null:fix.alt-geoidN+calib,dz=H!=null&&g!=null?H-g:null;
+  const off=g==null;
+  gv.innerHTML=`<div class="gbig"><span>${off?'מחוץ לשטח המדידה':inside?'אתה בתוך מגרש 2045':'אתה ליד המגרש'}</span></div>
+   <table><tr><td>גובה הקרקע לפי המודד</td><td>${g==null?'—':g.toFixed(2)}</td></tr>
+   <tr><td>גובה הטלפון (GPS${calib?', מכויל':''})</td><td>${H==null?'אין נתון':H.toFixed(2)} <i>±${fix.vacc==null?'?':fix.vacc.toFixed(1)}</i></td></tr>
+   <tr><td>הפרש</td><td class="${dz==null?'':Math.abs(dz)<.05?'ok':Math.abs(dz)<.2?'mid':'bad'}">${dz==null?'—':(dz>0?'+':'')+(dz*100).toFixed(0)+' ס"מ'}</td></tr>
+   <tr><td>E / N</td><td>${fix.E.toFixed(1)} / ${fix.N.toFixed(1)} <i>±${fix.acc.toFixed(1)}</i></td></tr></table>
+   <p class="note ${fix.acc<=.1?'ok':'bad'}">${fix.acc<=.1?'דיוק גבוה (RTK)':'דיוק טלפון: מיקום ±'+fix.acc.toFixed(0)+' מ׳, גובה טועה בכמה מטרים. "כייל כאן" על נקודה ידועה משפר את הגובה.'}</p>`;
+  if(off){pin.visible=false;ask();return}
+  pin.visible=true;pin.position.set(fix.x,g-YB,fix.z);const r=Math.max(.4,fix.acc);pin.getObjectByName('ring').scale.setScalar(r);pin.getObjectByName('disk').scale.setScalar(r);
+  if(follow){const tg=new THREE.Vector3(fix.x,(g-YB)*EX,fix.z),d=tg.clone().sub(ctl.target);ctl.target.add(d);cam.position.add(d);ctl.update()}ask()}
+ function onPos(p){const c=p.coords;const[E,N]=proj4('WGS84','ITM',[c.longitude,c.latitude]);fix={E,N,x:E-(meta.E0+w/2),z:-(N-(meta.N1-h/2)),acc:c.accuracy,alt:c.altitude,vacc:c.altitudeAccuracy,t:p.timestamp};show()}
+ $('#gpsb').onclick=()=>{if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null;gp.style.display='none';pin.visible=false;$('#gpsb').setAttribute('aria-pressed','false');ask();return}
+  if(!navigator.geolocation){toast('הדפדפן לא תומך במיקום');return}
+  gp.style.display='block';$('#gpsb').setAttribute('aria-pressed','true');fix=null;show();
+  watch=navigator.geolocation.watchPosition(onPos,e=>toast(e.code===1?'אין הרשאת מיקום – אשר בהגדרות הדפדפן':'שגיאת GPS: '+e.message,5000),{enableHighAccuracy:true,maximumAge:0,timeout:30000})};
+ $('#gfollow').onclick=e=>{follow=!follow;e.currentTarget.setAttribute('aria-pressed',follow);show()};
+ $('#gcal').onclick=()=>{if(!fix||fix.alt==null){toast('אין עדיין גובה מה-GPS');return}const g=hAt(fix.x,fix.z);if(g==null)return;
+  const raw=fix.alt-geoidN;calib=g-raw;SS('calib',calib);toast('כויל לפי גובה המודד בנקודה: תיקון '+calib.toFixed(2)+' מ׳');show()};
+ $('#gsave').onclick=()=>{if(!fix){toast('אין מיקום');return}const g=hAt(fix.x,fix.z),H=fix.alt==null?null:fix.alt-geoidN+calib;
+  checks.push({t:Date.now(),x:fix.x,z:fix.z,E:fix.E,N:fix.N,g,H,dz:H!=null&&g!=null?H-g:null,acc:fix.acc});SS('checks',checks);drawFlags();toast('נשמרה נקודה '+checks.length)};
+ $('#glist').onclick=()=>{const rows=[['#','תאריך','E','N','גובה מודד','גובה GPS','הפרש ס"מ','דיוק מ׳']].concat(checks.map((c,i)=>[i+1,new Date(c.t).toLocaleString('he-IL'),c.E.toFixed(2),c.N.toFixed(2),c.g==null?'':c.g.toFixed(2),c.H==null?'':c.H.toFixed(2),c.dz==null?'':(c.dz*100).toFixed(0),c.acc.toFixed(1)]));
+  if(!checks.length){toast('עוד אין נקודות שמורות');return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='מגרש2045-נקודות-ביקורת.csv';document.body.appendChild(a);a.click();a.remove();toast(checks.length+' נקודות יוצאו לקובץ')};
+ addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ask()});
+ const ng=$('#ng'),fw=new THREE.Vector3();
+ $('#load').style.display='none';setTimeout(()=>$('#hint').style.opacity=0,5000);
+ (function loop(){requestAnimationFrame(loop);if(ctl.update())dirty=true;if(dirty){cam.getWorldDirection(fw);ng.setAttribute('transform',`rotate(${Math.atan2(-fw.x,-fw.z)*180/Math.PI} 15 15)`);R.render(S,cam);dirty=false}})();
+}
+}
+</script>
+</body>
+</html>
