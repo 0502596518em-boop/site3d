@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b1f23">
+<title>שטח 3D – ביקורת עבודות עפר</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: field instrument – calm, legible in sunlight
+   IDEA: a surveyor's controller screen laid over a living site model
+   PICTURE: the 3D site fills the screen; numbers sit in a glass panel
+   COLOUR and TYPE: sky + dry-grass terrain; dark glass; one amber accent; Heebo
+   LAYOUT: home = project cards; project = full-bleed 3D, top bar, bottom tools, field sheet */
+:root{color-scheme:dark;--ink:#f4f1ea;--mut:rgba(244,241,234,.66);--glass:rgba(22,26,30,.78);--line:rgba(255,255,255,.14);--acc:#ffd166;--ok:#34c759;--mid:#ffd60a;--bad:#ff5a4e;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b1f23;font:15px/1.45 Heebo,system-ui,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* home */
+#homev{position:fixed;inset:0;overflow:auto;padding:calc(var(--sat) + 24px) max(5vw,16px) 40px;background:linear-gradient(170deg,#24303a 0%,#1b1f23 55%)}
+#homev .in{max-width:760px;margin:0 auto}
+#homev h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0 0 8px;font-weight:800;text-wrap:balance}
+#homev .lead{color:var(--mut);margin:0 0 22px;max-width:60ch}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+.pri,.sec{min-height:48px;padding:0 18px;border-radius:12px;border:1px solid var(--line);font-weight:700;background:rgba(255,255,255,.06)}
+.pri{background:var(--acc);color:#1b1f23;border-color:var(--acc)}
+.danger{background:transparent;border:1px solid var(--bad);color:var(--bad);min-height:44px;border-radius:12px;padding:0 14px;font-weight:700}
+#plist{display:grid;gap:10px}
+.pcard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);min-height:64px}
+.pcard b{font-size:17px}.pcard span{color:var(--mut);font-size:13.5px}
+.muted{color:var(--mut)}
+.sub{font-size:15px;color:var(--mut);font-weight:600;margin:18px 0 8px}#ready{display:grid;gap:10px}.rc{border-color:var(--acc)}
+.facts{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.facts div{border-top:2px solid var(--acc);padding-top:8px;font-size:14px;color:var(--mut)}.facts b{display:block;color:var(--ink);font-size:15px}
+/* project */
+#projv{position:fixed;inset:0;display:none}
+body[data-view=proj] #projv{display:block}body[data-view=proj] #homev{display:none}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#cfd9e2}
+.top{position:absolute;top:0;inset-inline:0;padding:calc(var(--sat) + 8px) 10px 0;display:flex;gap:8px;align-items:center;pointer-events:none}
+.top>*{pointer-events:auto}
+.g{background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px}
+.ib{min-width:44px;min-height:44px;display:grid;place-items:center;padding:0 10px;font-weight:700}
+#pname{font-weight:800;font-size:16px;padding:10px 12px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#north{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+#north svg{width:28px;height:28px}
+.bar{position:absolute;bottom:0;inset-inline:0;padding:6px 8px calc(var(--sab) + 8px);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:auto}
+.seg{display:flex;padding:3px}
+.seg button,.tb{background:transparent;border:0;border-radius:9px;min-height:40px;padding:0 11px;font-weight:600;white-space:nowrap;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#1b1f23}
+.tb{background:var(--glass);border:1px solid var(--line);border-radius:12px;min-width:44px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.tb[aria-pressed=true]{background:var(--acc);color:#1b1f23;border-color:var(--acc)}
+#legend{position:absolute;top:calc(var(--sat) + 62px);inset-inline-start:10px;display:none;gap:6px;align-items:center;padding:6px 10px;font-size:12.5px}
+#legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-inline:4px}
+#legend .grad{width:70px;background:linear-gradient(90deg,#29695f,#8cb35c,#edd473,#cc7840,#f2eee6)}
+#info{position:absolute;top:calc(var(--sat) + 62px);inset-inline-end:10px;display:none;padding:8px 12px 8px 36px;font-size:13.5px}
+#info .x,#sheet .x{position:absolute;top:2px;left:2px;width:40px;height:40px;background:none;border:0;font-size:22px}
+td:last-child{text-align:left;direction:ltr;font-variant-numeric:tabular-nums;white-space:nowrap}
+td{padding:2px 0}table{border-collapse:collapse;width:100%}
+#hint{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:var(--glass);padding:12px 16px;border-radius:12px;font-size:14px;text-align:center;pointer-events:none;transition:opacity .8s;opacity:0}
+.hbig{font-size:26px;font-weight:800;direction:ltr;text-align:right}.hbig small{font-size:13px;font-weight:600;color:var(--mut)}
+#attr{position:absolute;left:8px;bottom:calc(var(--sab) + 104px);font-size:10.5px;color:#fff;text-shadow:0 1px 2px #000;display:none;pointer-events:none}
+#empty{position:absolute;inset:0;display:none;place-items:center;pointer-events:none}
+#empty div{pointer-events:auto;text-align:center;padding:20px;max-width:340px}
+/* field panel */
+#field{display:none;width:min(560px,100%);padding:10px 12px;pointer-events:auto}
+#field.on{display:block}
+#fieldvals .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#fieldvals .big span{color:var(--mut);font-size:13px}#fieldvals .big b{font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
+#fieldvals .big small{color:var(--mut)}
+#fieldvals table{font-size:13.5px;margin-top:4px}#fieldvals i{color:var(--mut);font-style:normal;font-size:12px}
+.ok{color:var(--ok)}.mid{color:var(--mid)}.bad{color:var(--bad)}
+.note{margin:6px 0 0;font-size:12.5px}.wait{color:var(--mut);padding:8px 0}
+.frow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.frow button{flex:1 1 auto}
+/* sheet */
+#sheet{position:fixed;inset-inline:0;bottom:0;z-index:20;max-height:86vh;overflow:auto;transform:translateY(105%);transition:transform .25s;padding:16px 16px calc(var(--sab) + 18px);border-radius:18px 18px 0 0;background:#20262c;border-top:1px solid var(--line);box-shadow:0 -10px 40px rgba(0,0,0,.4)}
+#sheet.on{transform:none}
+#sheetb{max-width:620px;margin:0 auto}
+#sheet h2{margin:0 0 10px;font-size:19px;padding-inline-end:40px}
+#sheet label{display:block;margin:10px 0;font-size:14px;color:var(--mut)}
+#sheet input:not([type=checkbox]):not([type=range]),#sheet select{display:block;width:100%;margin-top:4px;min-height:46px;font-size:16px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#14181c}
+#sheet input[type=range]{width:100%}#sheet input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+#sheet .pri{width:100%;margin-top:12px}
+.row2{display:flex;gap:8px;margin-top:12px}.row2>*{flex:1}.row2 .pri{margin-top:0}.row2 button:not(.pri):not(.danger){min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;font-weight:700}
+.li{display:grid;grid-template-columns:1fr minmax(0,170px);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.li select{margin:0!important}
+.lt{max-height:40vh;overflow:auto;margin-top:8px}
+.lh,.lr{display:grid;grid-template-columns:1fr 56px 56px;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.lh{color:var(--mut);font-size:12.5px;position:sticky;top:0;background:#20262c}.lr input{justify-self:center}
+.lr i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:6px}.lr small{color:var(--mut)}
+.scroll{overflow:auto;max-height:50vh}.ct th{text-align:start;color:var(--mut);font-weight:600;font-size:12.5px;padding:4px}.ct td{padding:6px 4px;border-top:1px solid var(--line);font-size:14px}.ct tr[data-i]{cursor:pointer}
+#toast{position:fixed;left:50%;top:calc(var(--sat) + 70px);transform:translate(-50%,-20px);opacity:0;transition:.25s;z-index:30;background:#f4f1ea;color:#1b1f23;padding:10px 16px;border-radius:12px;font-weight:600;max-width:90vw;text-align:center;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#1b1f23;z-index:40;font-weight:700}
+@media(max-width:600px){.seg button,.tb{font-size:13px;padding:0 8px}#fieldvals .big b{font-size:28px}}
+</style>
+</head>
+<body data-view="home">
+<div id="load">טוען…</div>
+<section id="homev"><div class="in">
+  <h1>שטח 3D</h1>
+  <p class="lead">מעלים תכנית ומדידה (DXF, LandXML או קובץ נקודות), מקבלים מודל תלת־ממדי של האתר, ובשטח רואים איפה אתם עומדים ומה הגובה המתוכנן מתחת לרגליים.</p>
+  <div class="acts"><button class="pri" id="newp">+ פרויקט חדש</button></div>
+  <div id="ready"></div>
+  <h2 class="sub">הפרויקטים שלי</h2>
+  <div id="plist"></div>
+  <div class="facts">
+    <div><b>קבצים נתמכים</b>DXF (נקודות, טקסטי גובה, פוליליין תלת־ממדי, 3DFACE), LandXML, CSV/TXT. DWG – להמיר ל-DXF.</div>
+    <div><b>קואורדינטות</b>רשת ישראל החדשה (ITM). המרה אוטומטית ממיקום ה-GPS.</div>
+    <div><b>דיוק</b>טלפון: מטרים בודדים. לביקורת בס"מ – מקלט RTK שמזין מיקום לאנדרואיד.</div>
+  </div>
+</div></section>
+
+<section id="projv">
+  <canvas id="c"></canvas>
+  <div class="top">
+    <button class="g ib" id="back" aria-label="חזרה לפרויקטים">→</button>
+    <div class="g" id="pname"></div>
+    <button class="g" id="north" aria-label="מצפן"><svg viewBox="0 0 30 30"><g id="ng"><path d="M15 3l5 13h-10z" fill="#ff6b5b"/><path d="M15 27l-5-11h10z" fill="#f4f1ea"/></g></svg></button>
+  </div>
+  <div class="g" id="legend"></div>
+  <div class="g" id="info"></div>
+  <div id="attr">Imagery © Esri, Maxar, Earthstar Geographics</div>
+  <div id="hint">גרירה – סיבוב · שתי אצבעות – הזזה וזום<br><b>הקשה על הקרקע – גובה בנקודה</b></div>
+  <div id="empty"><div class="g"><p>הפרויקט ריק. ייבא קובץ מדידה או תכנית.</p><button class="pri" id="imp2">ייבוא קובץ</button></div></div>
+  <div class="bar">
+    <div class="g" id="field">
+      <div id="fieldvals"></div>
+      <div class="frow">
+        <button class="tb" id="gps" aria-pressed="false">GPS</button>
+        <button class="tb" id="sim" aria-pressed="false">סימולציה</button>
+        <button class="tb" id="avg">מדידה ממוצעת</button>
+        <button class="tb" id="cal">כיול</button>
+        <button class="tb" id="follow" aria-pressed="false">עקוב</button>
+        <button class="tb" id="savept" style="background:var(--acc);color:#1b1f23">שמור נקודה</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="g seg" id="surfseg"><button data-v="existing" aria-pressed="false">קיים</button><button data-v="design" aria-pressed="true">מתוכנן</button></div>
+      <div class="g seg" id="modeseg"><button data-v="real" aria-pressed="true">מציאותי</button><button data-v="elev" aria-pressed="false">גבהים</button><button data-v="cf" aria-pressed="false">חפירה/מילוי</button></div>
+    </div>
+    <div class="row">
+      <button class="tb" id="fieldbtn" aria-pressed="false">📍 שטח</button>
+      <button class="tb" id="aer" aria-pressed="false">תצ״א</button>
+      <button class="tb" id="imp">ייבוא</button>
+      <button class="tb" id="chk">נקודות</button>
+      <button class="tb" id="up" aria-label="הרם מבט">▲</button>
+      <button class="tb" id="down" aria-label="הורד מבט">▼</button>
+      <button class="tb" id="topv">מבט על</button>
+      <button class="tb" id="home">מרכז</button>
+      <button class="tb" id="set" aria-label="הגדרות">⚙</button>
+    </div>
+  </div>
+</section>
+<div id="sheet"><button class="x" aria-label="סגור">×</button><div id="sheetb"></div></div>
+<div id="toast" role="status"></div>
+<input type="file" id="file" accept=".dxf,.xml,.landxml,.csv,.txt,.dwg,.pts,.xyz" hidden>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/delaunator@5.0.1/delaunator.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/proj4@2.9.2/dist/proj4.js"></script>
+<script src="core.js"></script>
+<script src="app.js"></script>
+<script>document.getElementById('load').remove()</script>
+</body>
+</html>
